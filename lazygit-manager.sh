@@ -78,6 +78,39 @@ install_or_update() {
 }
 
 # ==========================================
+# FUNCTION: Check for Updates
+# ==========================================
+check_updates() {
+    echo -e "${BLUE}>>>${NC} Checking for updates..."
+
+    if [ ! -f "$BIN_PATH" ]; then
+        echo -e "${YELLOW}[INFO]${NC} Lazygit is not installed. Run '$(basename "$0") install' to install it."
+        exit 0
+    fi
+
+    LOCAL_VERSION=$($BIN_PATH -v | grep -oP '[0-9]+\.[0-9]+\.[0-9]+' | head -n 1)
+    if [ -z "$LOCAL_VERSION" ]; then
+        echo -e "${RED}[ERROR]${NC} Lazygit is installed, but couldn't determine the local version."
+        exit 1
+    fi
+
+    LATEST_VERSION=$(curl -s "https://api.github.com/repos/jesseduffield/lazygit/releases/latest" | grep -Po '"tag_name": "v\K[^"]*')
+    if [ -z "$LATEST_VERSION" ]; then
+        echo -e "${RED}[ERROR]${NC} Failed to fetch the latest version from GitHub API."
+        exit 1
+    fi
+
+    echo -e "Local version:  ${YELLOW}v${LOCAL_VERSION}${NC}"
+    echo -e "Latest version: ${GREEN}v${LATEST_VERSION}${NC}"
+
+    if [ "$LOCAL_VERSION" == "$LATEST_VERSION" ]; then
+        echo -e "${GREEN}[SUCCESS]${NC} You are on the latest version!"
+    else
+        echo -e "${BLUE}>>>${NC} An update is available! Run '${YELLOW}$(basename "$0") update${NC}' to install it."
+    fi
+}
+
+# ==========================================
 # FUNCTION: Uninstall Lazygit
 # ==========================================
 uninstall() {
@@ -110,6 +143,9 @@ case "$1" in
     install|update)
         install_or_update
         ;;
+    check)
+        check_updates
+        ;;
     remove|uninstall)
         uninstall
         ;;
@@ -117,12 +153,13 @@ case "$1" in
         status
         ;;
     *)
-        echo -e "Usage: $(basename "$0") {install|update|remove|uninstall|status}"
+        echo -e "Usage: $(basename "$0") {install|update|check|remove|uninstall|status}"
         echo ""
         echo "Commands:"
         echo "  install / update   - Downloads and installs the latest Lazygit binary"
+        echo "  check              - Checks if a newer version of Lazygit is available online"
         echo "  remove / uninstall - Removes the Lazygit binary from your system"
-        echo "  status / info      - Shows if Lazygit is installed and its current version"
+        echo "  status / info      - Shows if Lazygit is installed and its current local version"
         exit 1
         ;;
 esac
